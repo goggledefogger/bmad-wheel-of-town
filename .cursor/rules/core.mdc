@@ -1,0 +1,23 @@
+---
+description: BMAD Core Conventions
+alwaysApply: true
+---
+
+# BMAD Core Conventions (Minimal)
+
+- **Language**: TypeScript (strict mode).
+- **Framework**: Next.js App Router.
+- **Styling**: TailwindCSS + shadcn/ui components.
+- **UI**:
+  - Use `Card`, `Button`, `Input`, `Badge`, `Separator`, `Progress` from shadcn/ui.
+  - Apply motion/animation with Framer Motion.
+  - Use grid-based layouts, rounded-2xl corners, soft shadows, padding >= p-2.
+- **Backend**:
+  - Use Prisma for DB access.
+  - Keep schema in `prisma/schema.prisma`, run `pnpm prisma migrate dev` to sync.
+- **Database**: PostgreSQL via Supabase.
+- **Deployment**: Vercel (use `.env` for secrets).
+- **Code Style**: Prefer functional components, async/await, avoid `any`.
+
+# Rule
+Always follow these conventions when generating or editing code in this project.
