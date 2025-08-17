@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Wheel } from "@/components/Wheel";
+import { LetterSelector } from "@/components/LetterSelector";
 
 type GameState = {
   id: string;
@@ -18,6 +20,17 @@ export default function Page() {
   const [busy, setBusy] = useState(false);
   const [letter, setLetter] = useState("");
   const [solve, setSolve] = useState("");
+  const [guessedLetters, setGuessedLetters] = useState<string[]>([]);
+  const [spinResult, setSpinResult] = useState<number | "BANKRUPT" | null>(null);
+
+  const handleSpinEnd = (value: number | "BANKRUPT") => {
+    setSpinResult(value); // Store the result to display it
+    if (value === "BANKRUPT") {
+      setGame(prevGame => prevGame ? { ...prevGame, bank: 0 } : null);
+    } else {
+      setGame(prevGame => prevGame ? { ...prevGame, bank: prevGame.bank + value } : null);
+    }
+  };
 
   async function startNew() {
     setBusy(true);
@@ -32,22 +45,22 @@ export default function Page() {
     setBusy(true);
     const res = await fetch("/api/game/spin", { method: "POST" });
     const data = await res.json();
-    alert("Spin: " + data.outcome);
+    // alert("Spin: " + data.outcome); // Removed alert to allow animation to be seen
     setGame(data.game);
     setBusy(false);
   }
 
-  async function guessLetter() {
-    if (!game || !letter) return;
+  async function guessLetter(selectedLetter: string) {
+    if (!game) return;
     setBusy(true);
     const res = await fetch("/api/game/guess", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ letter }),
+      body: JSON.stringify({ letter: selectedLetter }),
     });
     const data = await res.json();
     setGame(data.game);
-    setLetter("");
+    setGuessedLetters([...guessedLetters, selectedLetter]);
     setBusy(false);
   }
 
@@ -72,6 +85,14 @@ export default function Page() {
       <h1 className="text-3xl font-bold">Wheel of Fortune (v1)</h1>
       <div className="text-sm opacity-70">Category: {game?.category ?? "—"}</div>
 
+      <Wheel onSpinEnd={handleSpinEnd} />
+
+      {spinResult !== null && (
+        <div className="text-center text-lg font-semibold">
+          {spinResult === "BANKRUPT" ? "BANKRUPT!" : `You won $${spinResult}!`}
+        </div>
+      )}
+
       <Card>
         <CardContent className="p-6">
           <div className="font-mono text-3xl tracking-widest text-center">
@@ -85,11 +106,7 @@ export default function Page() {
         <Button disabled={busy || !game} onClick={spin}>Spin</Button>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Input placeholder="Guess a letter" maxLength={1} value={letter}
-               onChange={(e) => setLetter(e.target.value.toUpperCase())} />
-        <Button disabled={busy || !letter} onClick={guessLetter}>Guess</Button>
-      </div>
+      <LetterSelector onSelect={guessLetter} disabledLetters={guessedLetters} />
 
       <div className="flex items-center gap-2">
         <Input placeholder="Solve the puzzle" value={solve}
